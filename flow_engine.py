@@ -928,13 +928,22 @@ def parse_yahoo_ohlcv(raw: bytes) -> list | None:
     r = res[0]
     q = ((r.get("indicators") or {}).get("quote") or [{}])[0]
     ts = r.get("timestamp") or []
-    off = (r.get("meta") or {}).get("gmtoffset") or 0
+    meta = r.get("meta") or {}
+    off = meta.get("gmtoffset") or 0
     bars = []
     for i, t in enumerate(ts):
         try:
             o, h, lo, c, v = (q.get(k)[i] for k in ("open", "high", "low", "close", "volume"))
         except (TypeError, IndexError):
             continue
+        if c is None and i == len(ts) - 1 and t is not None:
+            # Yahoo leaves today's close empty until the day is finalized: use the latest regular-market price
+            mt = meta.get("regularMarketTime")
+            if mt and dt.datetime.fromtimestamp(mt + off, dt.timezone.utc).date() == \
+                    dt.datetime.fromtimestamp(t + off, dt.timezone.utc).date():
+                c = _f(meta.get("regularMarketPrice"))
+                if v is None:
+                    v = _f(meta.get("regularMarketVolume"))
         if None in (t, c, v) or not c:
             continue
         o, h, lo = o or c, h or c, lo or c

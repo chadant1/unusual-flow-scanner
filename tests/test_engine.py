@@ -259,6 +259,12 @@ check(E.sync_history(FakeHttp(), store2, "x/y", "2020-01-01", SESSION, log=lambd
 # ---------------------------------------------------------------------------
 bars = E.parse_yahoo_ohlcv(YAHOO["ACME"])
 check(len(bars) == 70 and bars[-1][4] == 50.0, "Yahoo OHLCV parse")
+live_doc = json.loads(YAHOO["ACME"])
+res0 = live_doc["chart"]["result"][0]
+res0["indicators"]["quote"][0]["close"][-1] = None              # today's close not final yet
+res0["meta"].update(regularMarketPrice=51.25, regularMarketTime=res0["timestamp"][-1] + 23400)
+lbars = E.parse_yahoo_ohlcv(json.dumps(live_doc).encode())
+check(len(lbars) == 70 and lbars[-1][4] == 51.25, "today's unfinished bar uses the latest market price")
 srows, sst = E.stock_scan(["ACME", "NOPE"], (TODAY - dt.timedelta(days=10)).isoformat(), SESSION, store,
                           min_rel=3, min_dollar=1e6, http=FakeHttp(), log=lambda m: None)
 check(len(srows) == 1 and sst["missing"] == ["NOPE"], "one heavy-volume day found")
