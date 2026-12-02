@@ -72,6 +72,21 @@ check(page["stakes"] and page["stakes"][0]["t"] == "ACME", "13D on the page")
 extra = json.load(open(os.path.join(data, "extra.json")))
 check("stocks" in extra and os.path.exists(os.path.join(data, "state", "stakes.json")), "after-close extras saved")
 
+# CBOE blocked: intraday does nothing; after-close still does stocks + 13D and explains the pause on the page
+g["BLOCK"]["cboe"] = True
+site2 = os.path.join(work, "site2")
+E.now_eastern = lambda now=None: dt.datetime.combine(g["TODAY"], dt.time(11, 0))
+C.E.now_eastern = E.now_eastern
+check(C.main(["--mode", "intraday", "--data", data, "--site", site2]) == 0 and not os.path.exists(site2),
+      "blocked options: intraday run changes nothing")
+E.now_eastern = lambda now=None: dt.datetime.combine(g["TODAY"], dt.time(17, 20))
+C.E.now_eastern = E.now_eastern
+check(C.main(["--mode", "eod", "--data", data, "--site", site2]) == 0, "blocked options: after-close run succeeds")
+page2 = json.load(open(os.path.join(site2, "data.json")))
+check(page2["options_note"].startswith("CBOE") and page2["stakes"], "page explains the pause and keeps 13D")
+check(page2["today"], "saved option history still shows on the page")
+g["BLOCK"]["cboe"] = False
+
 # desktop sync reads what the cloud wrote
 store3 = E.Store(os.path.join(work, "desk.sqlite3"))
 GITHUB = g["GITHUB"]

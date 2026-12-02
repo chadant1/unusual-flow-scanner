@@ -8,9 +8,11 @@ Finds **unusually large option and stock buying** using free data only, with thr
 
 ![icon](assets/app.png)
 
+> **Status (Dec 2026): options flow is paused.** CBOE's free delayed-quote feed now refuses automated requests (it sits behind Cloudflare bot protection), so the scanner can't fetch option chains from it. The app and the cloud job detect this with one request and carry on with stock volume and 13D/13G. Options flow comes back once an options source with a free API key (such as Alpaca or Tradier) is plugged in; the scoring, history, alerts and phone page are already built for it.
+
 | What | Free source | How far back |
 |---|---|---|
-| Unusual options (volume far above open interest, big premium) | CBOE delayed option chains (about 15 min behind, no key) | From the day the cloud scan was switched on (see below) |
+| Unusual options (volume far above open interest, big premium) | CBOE delayed option chains: **currently blocked**, see above | From the day the cloud scan was switched on (see below) |
 | Heavy stock volume (several times the 20-day average) | Yahoo Finance daily prices | As far as you like |
 | New 5%+ stakes (Schedule 13D / 13G) | SEC EDGAR | As far as you like |
 

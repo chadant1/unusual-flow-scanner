@@ -139,6 +139,15 @@ class AccessDenied(Exception):
     pass
 
 
+class SourceUnavailable(Exception):
+    """The options data source refused us outright (not a single missing ticker)."""
+
+
+OPTIONS_PAUSED_NOTE = ("CBOE's free option feed now refuses automated requests, so options flow is paused until "
+                       "an options data source with a free API key (such as Alpaca or Tradier) is added. "
+                       "Stock volume and 13D/13G stakes still work, and saved option history still shows.")
+
+
 # ----------------------------------------------------------------------------
 # HTTP client: rate limit, gzip, retry with backoff, cancellable
 # ----------------------------------------------------------------------------
@@ -807,11 +816,25 @@ def fetch_chain(http: Http, ticker: str) -> dict | None:
     return parse_cboe_chain(raw)
 
 
+def probe_options_source(http: Http, tickers: list[str]) -> None:
+    """One quick request before a full scan: raises SourceUnavailable if CBOE refuses programs outright."""
+    probe = next((t for t in ("SPY", "AAPL", "QQQ") if t in tickers), tickers[0] if tickers else "SPY")
+    try:
+        raw = http.get(CBOE_URL.format(sym=urllib.parse.quote(cboe_symbol(probe))), retries=1)
+    except NotFound:
+        return
+    except AccessDenied:
+        raise SourceUnavailable(OPTIONS_PAUSED_NOTE) from None
+    if parse_cboe_chain(raw) is None:
+        raise SourceUnavailable(OPTIONS_PAUSED_NOTE)
+
+
 def live_option_scan(tickers: list[str], store: Store | None, cancel: threading.Event | None = None,
                      log=print, progress=None, http: Http | None = None) -> tuple[list, dict]:
     """Fetch today's chains, return candidate rows; save them and fill yesterday's next-day open interest.
-    Returns (rows, stats)."""
+    Returns (rows, stats). Raises SourceUnavailable if the source refuses automated requests."""
     http = http or Http(BROWSER_UA, cancel, rps=CBOE_RPS)
+    probe_options_source(http, tickers)
     stats = {"tickers": len(tickers), "ok": 0, "missing": [], "session": "", "contracts": 0}
     out: list = []
     oi_by_ticker: dict = {}
@@ -1385,9 +1408,12 @@ def run_cli(argv: list[str]) -> int:
             end = None
             if not a.no_live:
                 log(f"Fetching {len(tickers)} option chains from CBOE...")
-                _, st = live_option_scan(tickers, store, log=log, http=http)
-                log(f"Session {st['session']}: {st['ok']} chains, {st['contracts']:,} traded contracts.")
-                end = st["session"] or None
+                try:
+                    _, st = live_option_scan(tickers, store, log=log, http=http)
+                    log(f"Session {st['session']}: {st['ok']} chains, {st['contracts']:,} traded contracts.")
+                    end = st["session"] or None
+                except SourceUnavailable as exc:
+                    log(str(exc))
             rows = finalize_options(option_history(store, a.days, end, set(tickers)))
             rows = [r for r in rows if default_option_filter(r, a.min_premium, a.min_volume, a.min_ratio, a.max_dte,
                                                              min_score=a.min_score)]

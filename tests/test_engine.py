@@ -67,6 +67,7 @@ CHAINS = {
 }
 
 FETCHED = []
+BLOCK = {"cboe": False}
 
 
 class FakeHttp:
@@ -77,6 +78,8 @@ class FakeHttp:
     def get(self, url, retries=3, headers=None):
         FETCHED.append(url)
         if "cdn.cboe.com" in url:
+            if BLOCK["cboe"]:
+                raise E.AccessDenied("403 Forbidden: " + url)
             sym = url.rsplit("/", 1)[1].split(".json")[0]
             if sym in CHAINS:
                 return CHAINS[sym]
@@ -227,6 +230,15 @@ check(len(today_rows) == 1 and today_rows[0]["volume"] == 7000, "later snapshot 
 check(any(x["ticker"] == "SPY" for x in store.load_rows(SESSION, SESSION)), "other tickers kept on partial rescan")
 two = E.finalize_options(E.option_history(store, 2, SESSION))
 check(len({x["day"] for x in two}) == 2, "option_history returns the last 2 snapshot days")
+
+BLOCK["cboe"] = True
+n_before = len(FETCHED)
+try:
+    E.live_option_scan(["ACME", "SPY"], store, log=lambda m: None, http=http)
+    check(False, "blocked CBOE should raise")
+except E.SourceUnavailable as exc:
+    check("paused" in str(exc) and len(FETCHED) - n_before == 1, "a blocked CBOE is detected with one request")
+BLOCK["cboe"] = False
 
 # ---------------------------------------------------------------------------
 # 4. Cloud day files + GitHub sync

@@ -233,10 +233,12 @@ def after_close_extras(tickers: list, session: str, data_dir: str, store: E.Stor
     """Stock volume for the session and 13D/13G filings for the last two weeks."""
     extra = read_json(os.path.join(data_dir, "extra.json"), {})
     try:
-        rows, st = E.stock_scan(tickers, session, session, store, min_rel=3.0, min_dollar=20e6, log=log)
-        rows.sort(key=lambda r: (-r["score"], -r["rel"]))
+        start = E.weekdays_back(dt.date.fromisoformat(session), 3).isoformat()
+        rows, st = E.stock_scan(tickers, start, session, store, min_rel=3.0, min_dollar=20e6, log=log)
+        last = max((r["day"] for r in rows), default=session)      # a holiday falls back to the day before
+        rows = sorted((r for r in rows if r["day"] == last), key=lambda r: (-r["score"], -r["rel"]))
         extra["stocks"] = [export_stk(r) for r in rows[:60]]
-        extra["stocks_day"] = session
+        extra["stocks_day"] = last
         log(f"Stocks: {len(rows)} heavy-volume names ({st['ok']} of {st['tickers']} had prices).")
     except Exception as exc:
         log(f"Stock scan failed: {exc}")
@@ -303,7 +305,19 @@ def main(argv=None) -> int:
     days = load_history(a.data, store, since)
     log(f"{len(days)} saved days on the data branch.")
     t0 = time.time()
-    _, stats = E.live_option_scan(tickers, store, log=log)
+    options_note = ""
+    try:
+        _, stats = E.live_option_scan(tickers, store, log=log)
+    except E.SourceUnavailable as exc:
+        options_note = str(exc)
+        log("Options: " + options_note)
+        if a.mode == "intraday":
+            set_output("changed", "false")
+            return 0
+        d = et.date() if et.time() >= dt.time(16, 0) else E.prev_weekday(et.date())
+        while d.weekday() >= 5:
+            d -= dt.timedelta(days=1)
+        stats = {"tickers": len(tickers), "ok": 0, "session": d.isoformat(), "fresh": False}
     session = stats["session"]
     log(f"Scanned {stats['ok']} of {stats['tickers']} chains in {time.time() - t0:.0f}s; session {session}, "
         f"fresh={stats.get('fresh')}.")
@@ -316,7 +330,7 @@ def main(argv=None) -> int:
             log("No trading today (holiday?): nothing to do.")
             set_output("changed", "false")
             return 0
-        log("Session isn't today: keeping the saved snapshot and rebuilding the page only.")
+        log("No fresh option data: keeping saved snapshots and rebuilding the page.")
     else:
         touched = [session] + [d for d in store.days() if d < session][-1:]
         save_days(a.data, store, days, touched, time.time())
@@ -325,7 +339,9 @@ def main(argv=None) -> int:
         send_alerts(hist, session, a.data, eod=a.mode == "eod", log=log)
     extra = (after_close_extras(tickers, session, a.data, store, log) if a.mode == "eod"
              else read_json(os.path.join(a.data, "extra.json"), {}))
-    write_site(a.site, build_page_data(hist, session, extra, stats, now))
+    data = build_page_data(hist, session, extra, stats, now)
+    data["options_note"] = options_note
+    write_site(a.site, data)
     store.close()
     shutil.rmtree(scratch, ignore_errors=True)
     set_output("changed", "true")

@@ -218,6 +218,7 @@ const empty = (text) => h("p", { class: "empty" }, state.q ? "Nothing matches yo
 function renderToday() {
   const d = state.data;
   const rows = d.today.filter((r) => match(r.t));
+  if (d.options_note && !rows.length) return [h("p", { class: "intro" }, d.options_note)];
   const intro = h("p", { class: "intro" }, `Contracts on ${shortDate(d.session)} with $250K+ premium, 500+ contracts, volume at least 2× open interest (or all new), score 60+. Index ETFs left out. Tap one for the details.`);
   return [intro, rows.length ? h("ul", { class: "list" }, rows.map((r) => optItem(r, false))) : empty("Nothing unusual yet today.")];
 }
@@ -327,15 +328,16 @@ async function load() {
     const upd = $("#updated");
     upd.replaceChildren();
     if (d.market_open) upd.append(h("span", { class: "live", title: "Market open" }));
-    upd.append(`Updated ${d.generated_et} · ${d.tickers} tickers · session ${shortDate(d.session)}`);
+    upd.append(d.options_note ? `Updated ${d.generated_et} · options paused · stocks and stakes for ${shortDate(d.session)}`
+      : `Updated ${d.generated_et} · ${d.tickers} tickers · session ${shortDate(d.session)}`);
     const tot = $("#totals");
     tot.replaceChildren(h("span", { class: "up" }, "Bullish ", h("b", {}, money(d.bull))),
       h("span", { class: "dn" }, "Bearish ", h("b", {}, money(d.bear))),
       h("span", {}, "Contracts ", h("b", {}, String(d.today.length))));
     tot.hidden = false;
     $("#appLink").href = `https://github.com/${d.repo}/releases/latest`;
-    let tab = "today";
-    try { tab = sessionStorage.getItem("tab") || "today"; } catch (e) {}
+    let tab = d.options_note ? "stocks" : "today";
+    try { tab = sessionStorage.getItem("tab") || tab; } catch (e) {}
     selectTab(tab);
   } catch (e) {
     $("#updated").textContent = "The latest scan isn't available.";

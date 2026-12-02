@@ -1017,8 +1017,11 @@ def run_gui() -> None:
                     if p["live"] and p["tickers"]:
                         def prog(done, total, t):
                             post(("progress", (done, total, f"Options {done}/{total}: {t}")))
-                        _, stats = E.live_option_scan(p["tickers"], store, cancel, log, prog)
-                        end = stats["session"] or None
+                        try:
+                            _, stats = E.live_option_scan(p["tickers"], store, cancel, log, prog)
+                            end = stats["session"] or None
+                        except E.SourceUnavailable as exc:
+                            post(("paused", str(exc)))
                     tick = set(p["tickers"]) if p["universe"] == "watch" else None
                     rows = E.finalize_options(E.option_history(store, p["days"], end, tick))
                     post(("opt", (rows, stats)))
@@ -1060,6 +1063,11 @@ def run_gui() -> None:
                         done, total, label = payload
                         self.progress.configure(maximum=max(1, total), value=done)
                         self.status_var.set(label)
+                    elif kind == "paused":
+                        self.info["paused"] = "Options: live data paused (see the message)."
+                        if not getattr(self, "_paused_shown", False):
+                            self._paused_shown = True
+                            messagebox.showinfo(APP_NAME, payload, parent=self.root)
                     elif kind in ("opt", "stk", "stake"):
                         rows, stats = payload
                         self.data[kind] = rows
@@ -1094,7 +1102,8 @@ def run_gui() -> None:
                         live += " Not found: " + ", ".join(stats["missing"]) + "."
                 want = LOOKBACK.get(self.lookback_var.get(), 5)
                 short = f" Only {len(have)} of {want} days saved so far." if len(have) < want else ""
-                self.info[kind] = f"Options: {span} ({len(have)} days).{live}{short}"
+                self.info[kind] = (f"Options: {span} ({len(have)} days).{live}{short}" if have or stats else
+                                   "Options: no saved history.")
                 self.status_hint.configure(text=self.info[kind])
             elif kind == "stk" and stats:
                 self.info[kind] = f"Stocks: {stats['ok']} of {stats['tickers']} tickers had prices."
