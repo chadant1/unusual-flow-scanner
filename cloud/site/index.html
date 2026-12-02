@@ -334,7 +334,7 @@ async function load() {
     tot.replaceChildren(h("span", { class: "up" }, "Bullish ", h("b", {}, money(d.bull))),
       h("span", { class: "dn" }, "Bearish ", h("b", {}, money(d.bear))),
       h("span", {}, "Contracts ", h("b", {}, String(d.today.length))));
-    tot.hidden = false;
+    tot.hidden = !!d.options_note && !d.today.length;
     $("#appLink").href = `https://github.com/${d.repo}/releases/latest`;
     let tab = d.options_note ? "stocks" : "today";
     try { tab = sessionStorage.getItem("tab") || tab; } catch (e) {}

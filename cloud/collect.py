@@ -235,7 +235,7 @@ def after_close_extras(tickers: list, session: str, data_dir: str, store: E.Stor
     try:
         start = E.weekdays_back(dt.date.fromisoformat(session), 3).isoformat()
         rows, st = E.stock_scan(tickers, start, session, store, min_rel=3.0, min_dollar=20e6, log=log)
-        last = max((r["day"] for r in rows), default=session)      # a holiday falls back to the day before
+        last = st.get("last_day") or session             # latest trading day with prices (holidays fall back)
         rows = sorted((r for r in rows if r["day"] == last), key=lambda r: (-r["score"], -r["rel"]))
         extra["stocks"] = [export_stk(r) for r in rows[:60]]
         extra["stocks_day"] = last

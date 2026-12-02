@@ -1073,7 +1073,7 @@ def stock_scan(tickers: list[str], start: str, end: str, store: Store | None, ca
     http = http or Http(BROWSER_UA, cancel, rps=YAHOO_RPS)
     days_back = (dt.date.today() - dt.date.fromisoformat(start)).days
     rng = "6mo" if days_back <= 120 else ("1y" if days_back <= 300 else "2y")
-    rows, stats, done = [], {"tickers": len(tickers), "ok": 0, "missing": []}, 0
+    rows, stats, done = [], {"tickers": len(tickers), "ok": 0, "missing": [], "last_day": ""}, 0
     with ThreadPoolExecutor(WORKERS) as ex:
         futs = {ex.submit(yahoo_bars, http, store, t, rng): t for t in tickers}
         try:
@@ -1093,6 +1093,8 @@ def stock_scan(tickers: list[str], start: str, end: str, store: Store | None, ca
                     stats["missing"].append(t)
                     continue
                 stats["ok"] += 1
+                if bars[-1][0] <= end:
+                    stats["last_day"] = max(stats["last_day"], bars[-1][0])
                 rows.extend(stock_events(t, bars, start, end, min_rel, min_dollar, min_price))
         except Cancelled:
             for f in futs:
