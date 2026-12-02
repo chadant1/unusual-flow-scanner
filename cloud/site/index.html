@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unusual Flow</title>
+<meta name="description" content="Today's unusually large option bets, heavy stock volume and new 5% stakes.">
+<meta name="theme-color" content="#12333a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --page: #f3f5f8; --panel: #ffffff; --ink: #1f2933; --muted: #5f6b78; --rule: #dde3ea;
+    --head: #12333a; --head-ink: #ffffff; --head-muted: #b5d0d3; --link: #0f766e;
+    --buy: #15803d; --buy-soft: #e8f6ec; --sell: #b91c1c; --sell-soft: #fbeaea; --chip: #eef2f7;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --page: #15171c; --panel: #1c2027; --ink: #e5e7eb; --muted: #9aa3af; --rule: #2c323c;
+    --head: #0c1f23; --head-ink: #f3f4f6; --head-muted: #8fb0b4; --link: #2dd4bf;
+    --buy: #4ade80; --buy-soft: #16301f; --sell: #f87171; --sell-soft: #371b1e; --chip: #262c35;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #15171c; --panel: #1c2027; --ink: #e5e7eb; --muted: #9aa3af; --rule: #2c323c;
+      --head: #0c1f23; --head-ink: #f3f4f6; --head-muted: #8fb0b4; --link: #2dd4bf;
+      --buy: #4ade80; --buy-soft: #16301f; --sell: #f87171; --sell-soft: #371b1e; --chip: #262c35;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+  button, input { font: inherit; color: inherit; }
+  a { color: var(--link); }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+  header.top { background: var(--head); color: var(--head-ink);
+               padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
+               display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; }
+  header.top h1 { margin: 0; font-size: 1.35rem; font-weight: 750; letter-spacing: -0.01em; }
+  header.top p { margin: 0; grid-column: 1; color: var(--head-muted); font-size: 0.86rem; }
+  .totals { grid-column: 1 / span 2; display: flex; gap: 18px; margin-top: 8px; font-size: 0.9rem; }
+  .totals b { font-size: 1.05rem; }
+  .totals .up b { color: #6ee7a0; } .totals .dn b { color: #fca5a5; }
+  .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; margin-right: 6px;
+          vertical-align: 1px; }
+  #themeBtn { grid-row: 1 / span 2; grid-column: 2; align-self: center; background: transparent;
+              border: 1px solid color-mix(in srgb, var(--head-ink) 35%, transparent); color: var(--head-ink);
+              border-radius: 999px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
+
+  nav.tabs { position: sticky; top: 0; z-index: 5; background: var(--page); display: grid;
+             grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--rule); }
+  nav.tabs button { border: 0; background: none; padding: 12px 2px 10px; font-size: 0.88rem; font-weight: 600;
+                    color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; }
+  nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--link); }
+
+  .search { padding: 10px 14px 4px; }
+  .search input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--rule);
+                  background: var(--panel); font-size: 1rem; }
+  main { max-width: 760px; margin: 0 auto; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .intro { margin: 10px 16px 6px; color: var(--muted); font-size: 0.88rem; max-width: 62ch; }
+  h2.section { margin: 22px 16px 6px; font-size: 1.02rem; }
+
+  ul.list { list-style: none; margin: 0; padding: 0; background: var(--panel);
+            border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  ul.list > li + li { border-top: 1px solid var(--rule); }
+  .item { display: grid; grid-template-columns: 3.6rem 1fr auto; gap: 0 12px; width: 100%; text-align: left;
+          background: none; border: 0; padding: 12px 16px; cursor: pointer; }
+  .score { grid-row: 1 / span 3; font-size: 2rem; font-weight: 800; line-height: 1; letter-spacing: -0.03em; padding-top: 2px; }
+  .score small { display: block; font-size: 0.66rem; font-weight: 600; letter-spacing: 0; color: var(--muted); margin-top: 4px; }
+  .B .score, .B .value { color: var(--buy); }
+  .S .score, .S .value { color: var(--sell); }
+  .U .score { color: var(--muted); }
+  .line1 { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  .ticker { font-weight: 750; }
+  .label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .value { font-weight: 700; text-align: right; }
+  .what { grid-column: 2 / span 2; font-size: 0.88rem; color: var(--muted); }
+  .date { grid-column: 3; grid-row: 2; text-align: right; font-size: 0.82rem; color: var(--muted); }
+  .sub { grid-column: 2; font-size: 0.92rem; }
+
+  .detail { padding: 2px 16px 16px calc(3.6rem + 28px); font-size: 0.9rem; min-width: 0; overflow-wrap: anywhere; }
+  .why { margin: 4px 0 12px; padding: 0; list-style: none; }
+  .why li { display: grid; grid-template-columns: 2.6rem 1fr; }
+  .why .pts { font-weight: 700; text-align: right; padding-right: 10px; }
+  .why .pos { color: var(--buy); } .why .neg { color: var(--sell); }
+  dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; margin: 0 0 12px; }
+  dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  a.btn { display: inline-block; padding: 8px 13px; border-radius: 9px; background: var(--link); color: #fff;
+          text-decoration: none; font-weight: 650; font-size: 0.88rem; }
+  a.btn.alt { background: var(--chip); color: var(--ink); }
+
+  .group-wrap { background: var(--panel); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-bottom: 12px; }
+  .group { padding: 14px 16px 6px; }
+  .group h3 { margin: 0; font-size: 1.02rem; display: flex; gap: 8px; align-items: baseline; }
+  .group p { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; }
+  .group-wrap ul.list { border: 0; }
+  .group-wrap ul.list > li { border-top: 1px solid var(--rule); }
+  .pill { font-size: 0.75rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+  .pill.B { background: var(--buy-soft); color: var(--buy); } .pill.S { background: var(--sell-soft); color: var(--sell); }
+
+  .empty, .error { margin: 28px 18px; color: var(--muted); max-width: 60ch; }
+  .error { color: var(--sell); }
+  footer { margin: 26px 18px 0; color: var(--muted); font-size: 0.82rem; max-width: 62ch; }
+  footer p { margin: 0 0 8px; }
+  [hidden] { display: none !important; }
+  @media (min-width: 700px) { main { padding-top: 8px; } ul.list, .group-wrap { border-radius: 12px; border: 1px solid var(--rule); margin: 0 12px 12px; overflow: hidden; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Unusual Flow</h1>
+  <p id="updated">Loading…</p>
+  <button id="themeBtn" type="button" aria-label="Change color theme">Auto</button>
+  <div class="totals" id="totals" hidden></div>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="today" aria-selected="true">Today</button>
+  <button role="tab" data-tab="recent" aria-selected="false">Recent</button>
+  <button role="tab" data-tab="repeat" aria-selected="false">Repeat</button>
+  <button role="tab" data-tab="stocks" aria-selected="false">Stocks</button>
+  <button role="tab" data-tab="stakes" aria-selected="false">Stakes</button>
+</nav>
+<main>
+  <div class="search"><input id="q" type="search" placeholder="Search ticker" autocomplete="off" aria-label="Search"></div>
+  <div id="view"></div>
+  <footer>
+    <p>Options come from CBOE's free delayed quotes (about 15 minutes behind). Free data shows each contract's daily total, not each trade, so the bullish/bearish side is a hint from where the last trade printed. Open interest the next day shows whether the volume opened new positions.</p>
+    <p>Scores are a starting point for research, not investment advice. Stock prices from Yahoo Finance; 5% stakes from SEC EDGAR.</p>
+    <p><a id="appLink" href="#">Get the desktop app</a> to look back over weeks and set your own filters.</p>
+  </footer>
+</main>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const state = { data: null, tab: "today", q: "" };
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat(Infinity)) if (kid !== null && kid !== undefined && kid !== "") el.append(kid);
+  return el;
+}
+const money = (v) => {
+  const a = Math.abs(v);
+  if (a >= 1e9) return "$" + (v / 1e9).toFixed(1) + "B";
+  if (a >= 1e6) return "$" + (v / 1e6).toFixed(1) + "M";
+  if (a >= 1e3) return "$" + Math.round(v / 1e3) + "K";
+  return "$" + Math.round(v);
+};
+const num = (v) => v === null || v === undefined ? "" : Number(v).toLocaleString("en-US");
+const pct = (v) => v === null || v === undefined ? "" : (v > 0 ? "+" : "") + v + "%";
+const shortDate = (iso) => iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+const SENT = { B: "bullish", S: "bearish", U: "unclear" };
+
+function whyList(why) {
+  return h("ul", { class: "why" }, (why || []).map((w) => {
+    const m = String(w).match(/^\s*([+-]\d+)\s+(.*)$/);
+    const pts = m ? m[1] : "";
+    return h("li", {}, h("span", { class: "pts " + (pts.startsWith("-") ? "neg" : "pos") }, pts), h("span", {}, m ? m[2] : w));
+  }));
+}
+function facts(list) {
+  return h("dl", { class: "facts" }, list.filter(([, v]) => v !== "" && v !== null && v !== undefined)
+    .map(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))]));
+}
+function expandable(li, btn, makeDetail) {
+  let open = null;
+  btn.addEventListener("click", () => {
+    if (open) { open.remove(); open = null; btn.setAttribute("aria-expanded", "false"); return; }
+    open = makeDetail(); li.append(open); btn.setAttribute("aria-expanded", "true");
+  });
+}
+
+function optDetail(r) {
+  const noi = r.noi === null || r.noi === undefined ? "not known yet" : (r.noi - r.oi >= 0 ? "+" : "") + num(r.noi - r.oi);
+  return h("div", { class: "detail" }, whyList(r.why), facts([
+    ["Contract", r.c], ["Volume", num(r.v)], ["Open interest before", num(r.oi)], ["Open interest next day", noi],
+    ["Price", "$" + Number(r.p).toFixed(2)], ["Last trade at", r.lean], ["≈ Premium", "$" + num(r.prem)],
+    ["Stock price", r.u === null ? "" : "$" + r.u], ["Out of the money", r.otm === null ? "" : r.otm + "%"],
+    ["Implied volatility", r.iv ? Math.round(r.iv * 100) + "%" : ""], ["Expires", `${shortDate(r.exp)} (${r.dte} days)`],
+    ["Date", shortDate(r.day)],
+  ]), h("div", { class: "links" },
+    h("a", { class: "btn", href: `https://finance.yahoo.com/quote/${r.c}/`, target: "_blank", rel: "noopener" }, "Contract quote"),
+    h("a", { class: "btn alt", href: `https://www.cboe.com/delayed_quotes/${r.t.toLowerCase()}/quote_table`, target: "_blank", rel: "noopener" }, "Option chain"),
+    h("a", { class: "btn alt", href: `https://finance.yahoo.com/quote/${r.t.replace(".", "-")}/chart`, target: "_blank", rel: "noopener" }, "Chart")));
+}
+function optItem(r, showDate) {
+  const li = h("li", { class: r.b });
+  const btn = h("button", { class: "item", type: "button", "aria-expanded": "false" },
+    h("span", { class: "score" }, String(r.s), h("small", {}, SENT[r.b])),
+    h("span", { class: "line1" }, h("span", { class: "ticker" }, r.t), h("span", { class: "label" }, r.label)),
+    h("span", { class: "value" }, money(r.prem)),
+    h("span", { class: "sub" }, `${num(r.v)} contracts · ${r.oi ? (r.v / r.oi).toFixed(1) + "× open interest" : "all new"}`),
+    h("span", { class: "date" }, showDate ? shortDate(r.day) : (r.lean ? "at " + r.lean.toLowerCase() : "")),
+    h("span", { class: "what" }, [r.otm === null ? "" : `${Math.abs(r.otm)}% ${r.otm >= 0 ? "OTM" : "ITM"}`, `${r.dte} days`,
+      r.rep > 1 ? `hit ${r.rep} days` : "", r.cl > 2 ? `${r.cl} contracts same day` : ""].filter(Boolean).join(" · ")));
+  expandable(li, btn, () => optDetail(r));
+  li.append(btn);
+  return li;
+}
+const match = (t) => !state.q || t.toLowerCase().includes(state.q);
+const empty = (text) => h("p", { class: "empty" }, state.q ? "Nothing matches your search." : text);
+
+function renderToday() {
+  const d = state.data;
+  const rows = d.today.filter((r) => match(r.t));
+  const intro = h("p", { class: "intro" }, `Contracts on ${shortDate(d.session)} with $250K+ premium, 500+ contracts, volume at least 2× open interest (or all new), score 60+. Index ETFs left out. Tap one for the details.`);
+  return [intro, rows.length ? h("ul", { class: "list" }, rows.map((r) => optItem(r, false))) : empty("Nothing unusual yet today.")];
+}
+function renderRecent() {
+  const d = state.data;
+  const out = [h("p", { class: "intro" }, "The strongest unusual contracts on each of the previous trading days. 'Open interest next day' in the details shows whether they were new positions.")];
+  const days = Object.keys(d.recent).sort().reverse();
+  let any = false;
+  for (const day of days) {
+    const rows = d.recent[day].filter((r) => match(r.t));
+    if (!rows.length) continue;
+    any = true;
+    out.push(h("h2", { class: "section" }, new Date(day + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })));
+    out.push(h("ul", { class: "list" }, rows.map((r) => optItem(r, false))));
+  }
+  if (!any) out.push(empty("No earlier days saved yet. History builds up one trading day at a time."));
+  return out;
+}
+function renderRepeat() {
+  const groups = state.data.repeat.filter((g) => match(g.t));
+  const intro = h("p", { class: "intro" }, `Tickers flagged in the same direction on two or more of the last ${state.data.days.length} trading days: someone may be building a position.`);
+  if (!groups.length) return [intro, empty("No repeat tickers yet.")];
+  return [intro, ...groups.map((g) => h("section", { class: "group-wrap" },
+    h("div", { class: "group" },
+      h("h3", {}, h("span", {}, g.t), h("span", { class: "pill " + g.b }, SENT[g.b])),
+      h("p", {}, `${g.days.length} days (${g.days.map(shortDate).join(", ")}) · ${money(g.prem)} · top score ${g.top}`)),
+    h("ul", { class: "list" }, g.rows.map((r) => optItem(r, true)))))];
+}
+function renderStocks() {
+  const d = state.data;
+  const rows = d.stocks.filter((r) => match(r.t));
+  const intro = h("p", { class: "intro" }, `Stocks that traded 3× or more their 20-day average volume (and $20M+) on ${shortDate(d.stocks_day)}. Closing up near the high suggests buying. Earnings and news also drive volume.`);
+  if (!rows.length) return [intro, empty("No heavy-volume days in the last after-close scan.")];
+  return [intro, h("ul", { class: "list" }, rows.map((r) => {
+    const cls = r.dir === "Buying" ? "B" : r.dir === "Selling" ? "S" : "U";
+    const li = h("li", { class: cls });
+    const btn = h("button", { class: "item", type: "button", "aria-expanded": "false" },
+      h("span", { class: "score" }, String(r.s), h("small", {}, r.dir.toLowerCase())),
+      h("span", { class: "line1" }, h("span", { class: "ticker" }, r.t), h("span", { class: "label" }, `${r.rel}× avg volume`)),
+      h("span", { class: "value" }, pct(r.chg)),
+      h("span", { class: "sub" }, `${money(r.dol)} traded, closed at $${r.c}`),
+      h("span", { class: "date" }, shortDate(r.day)));
+    expandable(li, btn, () => h("div", { class: "detail" }, whyList(r.why), facts([
+      ["Volume", num(r.v)], ["Close in day's range", Math.round(r.clv * 100) + "%"], ["Gap at open", pct(r.gap)]]),
+      h("div", { class: "links" }, h("a", { class: "btn", href: `https://finance.yahoo.com/quote/${r.t.replace(".", "-")}/chart`, target: "_blank", rel: "noopener" }, "Chart"))));
+    li.append(btn);
+    return li;
+  }))];
+}
+function renderStakes() {
+  const rows = state.data.stakes.filter((r) => match(r.t + " " + r.co + " " + r.by));
+  const intro = h("p", { class: "intro" }, "SEC Schedule 13D and 13G filings from the last two weeks: someone now owns 5% or more. A 13D means they may push for changes.");
+  if (!rows.length) return [intro, empty(state.data.stakes.length ? "" : "No filings (add the SEC_CONTACT secret to the GitHub repo to turn this on).")];
+  return [intro, h("ul", { class: "list" }, rows.map((r) => {
+    const li = h("li", { class: r.form === "13D" ? "B" : "U" });
+    const btn = h("button", { class: "item", type: "button", "aria-expanded": "false" },
+      h("span", { class: "score" }, String(r.s), h("small", {}, r.form)),
+      h("span", { class: "line1" }, h("span", { class: "ticker" }, r.t), h("span", { class: "label" }, r.co)),
+      h("span", { class: "value" }, r.pct === null ? "" : r.pct + "%"),
+      h("span", { class: "sub" }, r.by),
+      h("span", { class: "date" }, shortDate(r.day)));
+    expandable(li, btn, () => h("div", { class: "detail" }, whyList(r.why), facts([["Shares", num(r.sh)]]),
+      h("div", { class: "links" }, h("a", { class: "btn", href: r.link, target: "_blank", rel: "noopener" }, "SEC filing"))));
+    li.append(btn);
+    return li;
+  }))];
+}
+function render() {
+  const v = $("#view");
+  v.replaceChildren();
+  if (!state.data) return;
+  const fn = { today: renderToday, recent: renderRecent, repeat: renderRepeat, stocks: renderStocks, stakes: renderStakes }[state.tab];
+  v.append(...fn());
+}
+function selectTab(tab) {
+  state.tab = tab;
+  for (const b of document.querySelectorAll("nav.tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+  try { sessionStorage.setItem("tab", tab); } catch (e) {}
+  render();
+}
+
+const THEMES = ["auto", "light", "dark"];
+function applyTheme(t) {
+  if (t === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+  $("#themeBtn").textContent = t[0].toUpperCase() + t.slice(1);
+  const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#0c1f23" : "#12333a");
+}
+let theme = "auto";
+try { theme = localStorage.getItem("theme") || "auto"; } catch (e) {}
+applyTheme(theme);
+$("#themeBtn").addEventListener("click", () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  try { localStorage.setItem("theme", theme); } catch (e) {}
+  applyTheme(theme);
+});
+for (const b of document.querySelectorAll("nav.tabs button")) b.addEventListener("click", () => selectTab(b.dataset.tab));
+$("#q").addEventListener("input", (e) => { state.q = e.target.value.trim().toLowerCase(); render(); });
+
+async function load() {
+  try {
+    const res = await fetch("data.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const d = await res.json();
+    state.data = d;
+    const upd = $("#updated");
+    upd.replaceChildren();
+    if (d.market_open) upd.append(h("span", { class: "live", title: "Market open" }));
+    upd.append(`Updated ${d.generated_et} · ${d.tickers} tickers · session ${shortDate(d.session)}`);
+    const tot = $("#totals");
+    tot.replaceChildren(h("span", { class: "up" }, "Bullish ", h("b", {}, money(d.bull))),
+      h("span", { class: "dn" }, "Bearish ", h("b", {}, money(d.bear))),
+      h("span", {}, "Contracts ", h("b", {}, String(d.today.length))));
+    tot.hidden = false;
+    $("#appLink").href = `https://github.com/${d.repo}/releases/latest`;
+    let tab = "today";
+    try { tab = sessionStorage.getItem("tab") || "today"; } catch (e) {}
+    selectTab(tab);
+  } catch (e) {
+    $("#updated").textContent = "The latest scan isn't available.";
+    $("#view").replaceChildren(h("p", { class: "error" },
+      "The results couldn't be loaded. Check your connection and reopen the page. If this keeps happening, the scan may have failed; see the Actions tab on GitHub."));
+  }
+}
+load();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && state.data && Date.now() - Date.parse(state.data.generated_utc) > 20 * 60e3) load();
+});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

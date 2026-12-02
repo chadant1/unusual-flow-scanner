@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+FlowScanner.exe
+*.csv
+_site/
+data/

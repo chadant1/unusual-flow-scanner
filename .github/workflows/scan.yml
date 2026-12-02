@@ -1,0 +1,95 @@
+name: Flow scan
+
+# Every 30 minutes while the US market is open: scan option chains, save today's snapshot to the
+# `data` branch, push alerts to your phone (ntfy) and refresh the phone page on GitHub Pages.
+# After the close: the same plus stock volume and 13D/13G filings, and a daily summary push.
+on:
+  schedule:
+    - cron: "*/30 13-20 * * 1-5"   # 13:00-20:30 UTC; the script skips runs outside 9:40 AM-4:20 PM ET
+    - cron: "17 22 * * 1-5"        # after the close: 5:17 PM ET in winter, 6:17 PM ET in summer
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "intraday or eod (after-close)"
+        default: eod
+        type: choice
+        options: [eod, intraday]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: flow-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
+    env:
+      PYTHONIOENCODING: utf-8
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Get saved history (data branch)
+        run: |
+          mkdir -p data
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git clone --quiet --depth 1 --branch data \
+              "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+          fi
+
+      - name: Scan
+        id: collect
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          EXTRA_TICKERS: ${{ vars.EXTRA_TICKERS }}
+          ALERT_MIN_SCORE: ${{ vars.ALERT_MIN_SCORE }}
+          ALERT_MIN_PREMIUM: ${{ vars.ALERT_MIN_PREMIUM }}
+          PAGE_URL: ${{ vars.PAGE_URL }}
+        run: |
+          MODE="${{ github.event.inputs.mode }}"
+          if [ -z "$MODE" ]; then
+            if [ "${{ github.event.schedule }}" = "17 22 * * 1-5" ]; then MODE=eod; else MODE=intraday; fi
+          fi
+          FORCE=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then FORCE="--force"; fi
+          python cloud/collect.py --mode "$MODE" --data data --site _site $FORCE
+
+      - name: Save history (data branch, one commit, no growing history)
+        if: steps.collect.outputs.changed == 'true'
+        run: |
+          cd data
+          rm -rf .git
+          git init --quiet -b data
+          git add -A
+          git -c user.name="flow-scanner bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --quiet --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.collect.outputs.changed == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: scan
+    if: needs.scan.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
